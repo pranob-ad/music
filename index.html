@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRAYAN ❤️</title>
+
+<style>
+body{
+margin:0;
+font-family:Segoe UI, sans-serif;
+color:white;
+background:black;
+overflow-x:hidden;
+}
+
+/* ---------- BACKGROUND ---------- */
+
+.bgContainer{
+position:fixed;
+inset:0;
+z-index:-100;
+overflow:hidden;
+}
+
+.bgImage{
+position:absolute;
+width:110%;
+height:110%;
+top:-5%;
+left:-5%;
+object-fit:cover;
+filter:blur(20px) brightness(0.6);
+}
+
+/* ---------- FLOATING PRAYAN ---------- */
+
+.prayanContainer{
+position:fixed;
+inset:0;
+pointer-events:none;
+overflow:hidden;
+z-index:1;
+}
+
+.prayanWord{
+position:absolute;
+color:rgba(255,255,255,0.05);
+font-weight:700;
+letter-spacing:6px;
+white-space:nowrap;
+animation:floatUp linear forwards;
+}
+
+@keyframes floatUp{
+0%{transform:translateY(0);opacity:0.8;}
+100%{transform:translateY(-120vh);opacity:0;}
+}
+
+/* ---------- LAYOUT ---------- */
+
+.container{
+position:relative;
+z-index:10;
+display:flex;
+flex-direction:column;
+align-items:center;
+padding:40px 20px;
+min-height:100vh;
+}
+
+@media(min-width:900px){
+.container{
+flex-direction:row;
+justify-content:center;
+gap:60px;
+}
+}
+
+.leftPanel{text-align:center;max-width:400px;}
+
+.cover{
+width:280px;
+height:280px;
+object-fit:cover;
+border-radius:20px;
+display:none;
+}
+
+/* ---------- CONTROLS ---------- */
+
+.controls button{
+padding:8px 16px;
+margin:0 8px;
+border:none;
+border-radius:20px;
+background:white;
+color:#ff4d6d;
+font-size:16px;
+cursor:pointer;
+}
+
+#progressBar{
+width:100%;
+margin-top:15px;
+}
+
+.timeRow{
+display:flex;
+justify-content:space-between;
+font-size:13px;
+}
+
+/* ---------- PLAYLIST ---------- */
+
+.rightPanel{
+margin-top:30px;
+width:100%;
+max-width:400px;
+max-height:300px;
+overflow-y:auto;
+}
+
+.songItem{
+padding:12px;
+margin:6px 0;
+border-radius:10px;
+background:rgba(255,255,255,0.08);
+cursor:pointer;
+transition:.2s;
+}
+
+.songItem:hover{
+background:rgba(255,255,255,0.2);
+}
+
+.songItem.active{
+background:rgba(255,255,255,0.3);
+box-shadow:0 0 12px rgba(255,255,255,.4);
+}
+
+/* ---------- GALLERY ---------- */
+
+.gallerySection{
+width:100%;
+max-width:1100px;
+margin:80px auto;
+padding:20px;
+}
+
+.galleryTitle{
+text-align:center;
+font-size:28px;
+margin-bottom:20px;
+letter-spacing:3px;
+}
+
+.galleryGrid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+gap:15px;
+}
+
+.galleryGrid img{
+width:100%;
+height:180px;
+object-fit:cover;
+border-radius:15px;
+cursor:pointer;
+transition:.3s;
+}
+
+.galleryGrid img:hover{
+transform:scale(1.05);
+box-shadow:0 0 15px rgba(255,255,255,0.4);
+}
+
+/* ---------- MODAL ---------- */
+
+.modal{
+position:fixed;
+inset:0;
+background:rgba(0,0,0,0.9);
+display:none;
+justify-content:center;
+align-items:center;
+z-index:200;
+}
+
+.modal.active{display:flex;}
+
+.modal img{
+max-width:90%;
+max-height:90%;
+border-radius:20px;
+transition:.3s;
+}
+
+.navBtn{
+position:absolute;
+top:50%;
+transform:translateY(-50%);
+background:rgba(0,0,0,0.4);
+border:none;
+color:white;
+font-size:28px;
+padding:10px 15px;
+cursor:pointer;
+border-radius:50%;
+}
+
+.leftBtn{left:20px;}
+.rightBtn{right:20px;}
+</style>
+</head>
+
+<body>
+
+<div class="bgContainer">
+<img src="images/ourphoto.jpg" class="bgImage">
+</div>
+
+<div class="prayanContainer"></div>
+
+<div class="container">
+
+<div class="leftPanel">
+
+<img id="coverImage" class="cover">
+<video id="coverVideo" class="cover" muted loop playsinline></video>
+
+<h2 id="currentTitle"></h2>
+<p id="currentArtist"></p>
+
+<input type="range" id="progressBar" value="0">
+<div class="timeRow">
+<span id="currentTime">0:00</span>
+<span id="duration">0:00</span>
+</div>
+
+<div class="controls">
+<button onclick="prevSong()">⏮</button>
+<button id="playBtn" onclick="togglePlay()">▶</button>
+<button onclick="nextSong()">⏭</button>
+</div>
+
+<audio id="audioPlayer" preload="metadata"></audio>
+</div>
+
+<div class="rightPanel">
+<div id="playlist"></div>
+</div>
+
+</div>
+
+<div class="gallerySection">
+<h2 class="galleryTitle">OUR MEMORIES</h2>
+<div class="galleryGrid" id="galleryGrid"></div>
+</div>
+
+<div class="modal" id="modal">
+<button class="navBtn leftBtn" onclick="prevImage()">❮</button>
+<img id="modalImg">
+<button class="navBtn rightBtn" onclick="nextImage()">❯</button>
+</div>
+
+<script>
+
+/* FLOATING PRAYAN */
+function createPrayan(){
+const word=document.createElement("div");
+word.classList.add("prayanWord");
+word.innerText="PRAYAN";
+word.style.fontSize=(Math.random()*40+20)+"px";
+word.style.left=Math.random()*window.innerWidth+"px";
+word.style.bottom="-60px";
+word.style.animationDuration=(Math.random()*10+8)+"s";
+document.querySelector(".prayanContainer").appendChild(word);
+setTimeout(()=>word.remove(),18000);
+}
+setInterval(createPrayan,1500);
+
+/* MEDIA ROTATION */
+let mediaFiles=[
+"media/image1.jpeg","media/image2.jpeg","media/image3.jpeg",
+"media/image4.jpeg","media/image5.jpeg","media/image6.jpeg",
+"media/image7.jpeg","media/image8.jpeg","media/image9.jpeg",
+"media/image10.jpeg","media/image11.jpeg","media/image12.jpeg",
+"media/image13.jpeg","media/image14.jpeg","media/image15.jpeg",
+"media/image16.jpeg","media/image17.jpeg","media/image18.jpeg",
+"media/image19.jpeg",
+"media/video1.mp4","media/video2.mp4","media/video3.mp4",
+"media/video4.mp4","media/video5.mp4","media/video6.mp4",
+"media/video7.mp4"
+];
+
+let shuffled=[...mediaFiles].sort(()=>Math.random()-0.5);
+let mediaIndex=0;
+
+function changeMedia(){
+if(mediaIndex>=shuffled.length){
+shuffled=[...mediaFiles].sort(()=>Math.random()-0.5);
+mediaIndex=0;
+}
+const file=shuffled[mediaIndex++];
+const img=document.getElementById("coverImage");
+const vid=document.getElementById("coverVideo");
+img.style.display="none";
+vid.style.display="none";
+vid.pause();
+if(file.endsWith(".mp4")){
+vid.src=file;
+vid.style.display="block";
+vid.play();
+}else{
+img.src=file;
+img.style.display="block";
+}
+}
+
+/* MUSIC */
+let songs=[];
+let currentIndex=0;
+const audio=document.getElementById("audioPlayer");
+
+async function loadSongs(){
+const res=await fetch("songs.json");
+songs=await res.json();
+displaySongs();
+if(songs.length>0) setSong(0);
+}
+
+function displaySongs(){
+const playlist=document.getElementById("playlist");
+playlist.innerHTML="";
+songs.forEach((song,index)=>{
+const div=document.createElement("div");
+div.className="songItem";
+div.innerHTML=`<strong>${song.title}</strong><br>${song.artist}`;
+div.onclick=()=>playSong(index);
+playlist.appendChild(div);
+});
+}
+
+function setSong(index){
+currentIndex=index;
+document.querySelectorAll(".songItem").forEach(el=>el.classList.remove("active"));
+document.querySelectorAll(".songItem")[index].classList.add("active");
+audio.src=songs[index].file;
+document.getElementById("currentTitle").textContent=songs[index].title;
+document.getElementById("currentArtist").textContent=songs[index].artist;
+changeMedia();
+}
+
+function playSong(index){
+setSong(index);
+audio.play();
+document.getElementById("playBtn").innerText="⏸";
+}
+
+function togglePlay(){
+if(audio.paused){audio.play();playBtn.innerText="⏸";}
+else{audio.pause();playBtn.innerText="▶";}
+}
+
+function nextSong(){playSong((currentIndex+1)%songs.length);}
+function prevSong(){playSong((currentIndex-1+songs.length)%songs.length);}
+
+audio.addEventListener("timeupdate",()=>{
+progressBar.value=(audio.currentTime/audio.duration)*100||0;
+currentTime.textContent=format(audio.currentTime);
+duration.textContent=format(audio.duration);
+});
+
+progressBar.addEventListener("input",()=>{
+audio.currentTime=(progressBar.value/100)*audio.duration;
+});
+
+function format(sec){
+if(!sec)return"0:00";
+let m=Math.floor(sec/60);
+let s=Math.floor(sec%60).toString().padStart(2,"0");
+return`${m}:${s}`;
+}
+
+/* GALLERY + SWIPE */
+let galleryImages=[];
+let currentImageIndex=0;
+
+function loadGallery(){
+const gallery=document.getElementById("galleryGrid");
+mediaFiles.forEach(file=>{
+if(file.endsWith(".jpeg")||file.endsWith(".jpg")||file.endsWith(".png")){
+galleryImages.push(file);
+const img=document.createElement("img");
+img.src=file;
+img.onclick=()=>openModal(file);
+gallery.appendChild(img);
+}
+});
+}
+
+function openModal(src){
+currentImageIndex=galleryImages.indexOf(src);
+updateModal();
+modal.classList.add("active");
+}
+
+function updateModal(){
+modalImg.src=galleryImages[currentImageIndex];
+}
+
+function nextImage(){
+currentImageIndex=(currentImageIndex+1)%galleryImages.length;
+updateModal();
+}
+
+function prevImage(){
+currentImageIndex=(currentImageIndex-1+galleryImages.length)%galleryImages.length;
+updateModal();
+}
+
+modal.onclick=function(e){
+if(e.target.id==="modal") modal.classList.remove("active");
+};
+
+let startX=0;
+modalImg.addEventListener("touchstart",e=>{startX=e.touches[0].clientX;});
+modalImg.addEventListener("touchend",e=>{
+let endX=e.changedTouches[0].clientX;
+if(startX-endX>50) nextImage();
+else if(endX-startX>50) prevImage();
+});
+
+document.addEventListener("keydown",e=>{
+if(!modal.classList.contains("active"))return;
+if(e.key==="ArrowRight") nextImage();
+if(e.key==="ArrowLeft") prevImage();
+});
+
+loadSongs();
+loadGallery();
+</script>
+
+</body>
+</html>
